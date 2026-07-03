@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق الدردشة - مشاركة الملفات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 500px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #4a5568, #2d3748);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .users-list {
+            background: #edf2f7;
+            padding: 10px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+            color: #4a5568;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f7fafc;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        
+        .message.own {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.other {
+            background: white;
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .file-message {
+            border: 2px dashed #e2e8f0;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .file-icon {
+            font-size: 24px;
+            margin-left: 10px;
+        }
+        
+        .file-details {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .file-size {
+            font-size: 12px;
+            color: #718096;
+        }
+        
+        .file-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .download-btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        .chat-input-container {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            gap: 10px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 14px;
+        }
+        
+        .send-btn, .file-btn {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .file-btn {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-progress {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .system-message {
+            text-align: center;
+            color: #718096;
+            font-style: italic;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>💬 تطبيق الدردشة</h1>
+            <p>📁 يدعم مشاركة الملفات</p>
+        </div>
+        
+        <div class="users-list" id="usersList">
+            👥 جاري تحميل المستخدمين...
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="system-message">
+                📁 يمكنك مشاركة الصور وملفات PDF والنصوص (الحد الأقصى 10MB)
+            </div>
+        </div>
+        
+        <div class="chat-input-container">
+            <input type="text" class="chat-input" id="messageInput" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+            <input type="file" class="file-input" id="fileInput" accept=".jpg,.jpeg,.png,.gif,.pdf,.txt,.doc,.docx,.xls,.xlsx">
+            <button class="file-btn" onclick="document.getElementById('fileInput').click()">📁 ملف</button>
+            <button class="send-btn" onclick="sendMessage()">إرسال 🚀</button>
+        </div>
+        
+        <div class="upload-progress" id="uploadProgress" style="display: none;">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let username = '';
+
+        // طلب اسم المستخدم
+        window.onload = function() {
+            username = prompt('أدخل اسمك للانضمام إلى الدردشة:') || 
+                      'مستخدم_' + Math.floor(Math.random() * 1000);
+            socket.emit('join', username);
+            addSystemMessage(`🎉 أنت انضممت إلى الدردشة باسم: ${username}`);
+        };
+
+        // إرسال رسالة نصية
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                socket.emit('send-message', { message });
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // معالجة اختيار الملف
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // التحقق من حجم الملف (10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('❌ حجم الملف كبير جداً! الحد الأقصى 10MB');
+                this.value = '';
+                return;
+            }
+
+            uploadFile(file);
+        });
+
+        // رفع الملف
+        function uploadFile(file) {
+            const progressBar = document.getElementById('progressBar');
+            const uploadProgress = document.getElementById('uploadProgress');
+            
+            uploadProgress.style.display = 'block';
+            progressBar.style.width = '0%';
+
+            const reader = new FileReader();
+            
+            reader.onloadstart = function() {
+                progressBar.style.width = '10%';
+            };
+            
+            reader.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const percentLoaded = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = percentLoaded + '%';
+                }
+            };
+            
+            reader.onload = function(e) {
+                progressBar.style.width = '100%';
+                
+                // تحويل الملف إلى base64
+                const base64Data = e.target.result.split(',')[1];
+                
+                const fileData = {
+                    originalName: file.name,
+                    data: base64Data,
+                    size: file.size,
+                    mimetype: file.type
+                };
+                
+                socket.emit('send-file', fileData);
+                
+                // إعادة التعيين
+                setTimeout(() => {
+                    uploadProgress.style.display = 'none';
+                    document.getElementById('fileInput').value = '';
+                }, 1000);
+            };
+            
+            reader.onerror = function() {
+                alert('❌ خطأ في قراءة الملف');
+                uploadProgress.style.display = 'none';
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        // استقبال الرسائل
+        socket.on('receive-message', (data) => {
+            if (data.type === 'text') {
+                addMessage(data.username, data.message, data.timestamp, data.username === username);
+            } else if (data.type === 'file') {
+                addFileMessage(data.username, data.fileInfo, data.username === username);
+            }
+        });
+
+        // تحديث قائمة المستخدمين
+        socket.on('update-users', (users) => {
+            document.getElementById('usersList').innerHTML = 
+                `👥 المستخدمون المتصلون: <strong>${users.join(', ')}</strong> (${users.length})`;
+        });
+
+        // إشعارات النظام
+        socket.on('user-joined', (username) => {
+            addSystemMessage(`🎉 ${username} انضم إلى الدردشة`);
+        });
+
+        socket.on('user-left', (username) => {
+            addSystemMessage(`👋 ${username} غادر الدردشة`);
+        });
+
+        socket.on('error', (errorMessage) => {
+            alert(errorMessage);
+        });
+
+        // دوال المساعدة
+        function addMessage(sender, message, timestamp, isOwn = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageEl = document.createElement('div');
+            
+            messageEl.className = `message ${isOwn ? 'own' : 'other'}`;
+            messageEl.innerHTML = `
+                <div style="font-weight: bold; font-size: 0.85em; margin-bottom: 5px;">
+                    ${isOwn ? 'أنت' : sender}
+                </div>
+                <div>${message}</div>
+                <div style="font-size: 0.75em; opacity: 0.7; margin-top: 5px;">${timestamp}</div>
+            `;
+            
+            messagesDiv.appendChild(messageEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function addFileMessage(sender, fileInfo, isOwn = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageEl = document.createElement('div');
+            
+            messageEl.className = `message ${isOwn ? 'own' : 'other'}`;
+            
+            const fileIcon = getFileIcon(fileInfo.mimetype);
+            const fileSize = formatFileSize(fileInfo.size);
+            const isImage = fileInfo.mimetype.startsWith('image/');
+            
+            let previewHtml = '';
+            if (isImage) {
+                previewHtml = `<img src="${fileInfo.url}" class="file-preview" alt="${fileInfo.originalName}" loading="lazy">`;
+            }
+            
+            messageEl.innerHTML = `
+                <div style="font-weight: bold; font-size: 0.85em; margin-bottom: 10px;">
+                    ${isOwn ? 'أنت' : sender} شارك ملف
+                </div>
+                <div class="file-message">
+                    <div class="file-info">
+                        <div class="file-icon">${fileIcon}</div>
+                        <div class="file-details">
+                            <div class="file-name">${fileInfo.originalName}</div>
+                            <div class="file-size">${fileSize} • ${fileInfo.timestamp}</div>
+                        </div>
+                    </div>
+                    ${previewHtml}
+                    <button class="download-btn" onclick="downloadFile('${fileInfo.url}', '${fileInfo.originalName}')">
+                        ⬇️ تحميل
+                    </button>
+                </div>
+            `;
+            
+            messagesDiv.appendChild(messageEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function addSystemMessage(message) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'system-message';
+            messageEl.textContent = message;
+            messagesDiv.appendChild(messageEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function getFileIcon(mimetype) {
+            if (mimetype.startsWith('image/')) return '🖼️';
+            if (mimetype === 'application/pdf') return '📕';
+            if (mimetype.includes('word')) return '📄';
+            if (mimetype.includes('excel')) return '📊';
+            if (mimetype.startsWith('text/')) return '📝';
+            return '📁';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function downloadFile(url, filename) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // إرسال الرسالة بالضغط على Enter
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
